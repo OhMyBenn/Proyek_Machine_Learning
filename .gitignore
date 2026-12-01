@@ -1,0 +1,20 @@
+# lingkungan dan cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# hasil training
+outputs/
+*.joblib
+*.npz
+
+# dataset (unduh dari Kaggle, jangan di-commit)
+data/
+dataset/
+tomatoes-dataset/
+
+# kredensial
+kaggle.json
+.env
