@@ -12,6 +12,7 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from joblib import Parallel, delayed
+from sklearn.base import clone
 from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score,
                              classification_report, f1_score)
 from sklearn.model_selection import (GridSearchCV, StratifiedGroupKFold,
@@ -91,6 +92,8 @@ def main():
                     help="hanya dipakai jika dataset tidak punya folder train/validation")
     ap.add_argument("--max_per_class", type=int, default=0,
                     help="batasi citra per kelas per split (0 = semua)")
+    ap.add_argument("--probability", action="store_true",
+                    help="latih ulang model terbaik dengan probability=True (untuk web app)")
     ap.add_argument("--n_jobs", type=int, default=-1)
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args()
@@ -153,6 +156,12 @@ def main():
     print(f"\nParameter terbaik: {gs.best_params_}  (CV F1-macro = {gs.best_score_:.4f})")
 
     model = gs.best_estimator_
+    if a.probability:
+        # refit sekali dengan parameter terbaik agar model bisa memberi probabilitas
+        # (dipakai web app untuk menampilkan persentase keyakinan)
+        print("Refit model terbaik dengan probability=True ...")
+        model = clone(model).set_params(svm__probability=True, svm__random_state=a.seed)
+        model.fit(Xtr, ytr)
     pred = model.predict(Xte)
     acc = accuracy_score(yte, pred)
     f1 = f1_score(yte, pred, average="macro")

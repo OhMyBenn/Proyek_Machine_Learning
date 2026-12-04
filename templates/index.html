@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identifikasi Kematangan Tomat</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main class="wrap">
+  <header class="head">
+    <h1>Identifikasi Kematangan Tomat</h1>
+    <p>Unggah foto tomat untuk mengetahui tingkat kematangannya. Metode: SVM kernel RBF dengan fitur HSV dan GLCM.</p>
+  </header>
+
+  {% if not model_ready %}
+  <div class="alert" role="alert">
+    Model belum ditemukan. Jalankan <code>python train.py</code> terlebih dahulu, lalu muat ulang halaman ini.
+  </div>
+  {% endif %}
+
+  <section class="card">
+    <form id="form" novalidate>
+      <label id="drop" class="drop" for="file" tabindex="0">
+        <input id="file" name="image" type="file" accept="image/jpeg,image/png,image/bmp,image/webp" hidden>
+        <img id="preview" class="preview" alt="Pratinjau gambar" hidden>
+        <div id="hint" class="hint">
+          <strong>Pilih gambar</strong> atau tarik dan lepas ke sini
+          <span>JPG, PNG, BMP, WEBP &middot; maks. {{ max_mb }} MB</span>
+        </div>
+      </label>
+      <div class="actions">
+        <button id="go" class="btn" type="submit" disabled>Identifikasi</button>
+        <button id="reset" class="btn ghost" type="button" hidden>Ganti gambar</button>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="result" class="card result" hidden aria-live="polite">
+    <h2>Hasil identifikasi</h2>
+
+    <div class="summary">
+      <div class="tile">
+        <span class="k">Hasil identifikasi</span>
+        <span id="label" class="v big"></span>
+        <span id="info" class="sub"></span>
+      </div>
+      <div class="tile">
+        <span class="k">Akurasi identifikasi</span>
+        <span id="acc" class="v big"></span>
+        <span id="acc-note" class="sub"></span>
+      </div>
+    </div>
+
+    <h3>Skor tiap kelas</h3>
+    <ul id="bars" class="bars"></ul>
+
+    <h3>Proses yang dijalankan</h3>
+    <ol id="stages" class="stages"></ol>
+
+    <dl class="meta">
+      <div><dt>Akurasi model (data validasi)</dt><dd id="model-acc"></dd></div>
+      <div><dt>Area tomat terdeteksi</dt><dd id="area"></dd></div>
+      <div><dt>Waktu proses</dt><dd id="secs"></dd></div>
+    </dl>
+  </section>
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

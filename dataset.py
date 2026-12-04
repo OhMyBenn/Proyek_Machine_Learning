@@ -17,7 +17,7 @@ def download_dataset():
     """Unduh dataset lewat kagglehub (perlu internet; untuk dataset publik biasanya
     tidak perlu login. Jika diminta, siapkan ~/.kaggle/kaggle.json)."""
     import kagglehub
-    return Path(kagglehub.dataset_download(KAGGLE_ID))
+    return Path(kagglehub.dataset_download("enalis/tomatoes-dataset"))
 
 
 def scan_images(root, classes=None):
