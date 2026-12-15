@@ -24,7 +24,7 @@ MODEL_PATH = Path(os.environ.get("MODEL_PATH", BASE / "outputs" / "svm_tomato.jo
 ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 MAX_MB = 8
 
-# Keterangan tampilan per kelas (ubah di sini jika ingin istilah lain)
+# Keterangan tampilan per kelas
 CLASS_INFO = {
     "Unripe": "Belum matang",
     "Ripe": "Matang",
