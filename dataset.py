@@ -4,7 +4,7 @@ Dataset sudah berlabel, tidak perlu pelabelan manual."""
 from collections import Counter
 from pathlib import Path
 
-IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+IMG_EXT = {".jpg", ".jpeg", ".jfif", ".png", ".bmp", ".webp"}
 KAGGLE_ID = "enalis/tomatoes-dataset"
 DEFAULT_CLASSES = ["Old", "Ripe", "Unripe"]  # kelas "Damaged" tidak dipakai
 
@@ -17,7 +17,7 @@ def download_dataset():
     """Unduh dataset lewat kagglehub (perlu internet; untuk dataset publik biasanya
     tidak perlu login. Jika diminta, siapkan ~/.kaggle/kaggle.json)."""
     import kagglehub
-    return Path(kagglehub.dataset_download("enalis/tomatoes-dataset"))
+    return Path(kagglehub.dataset_download(KAGGLE_ID + "/versions/4"))
 
 
 def scan_images(root, classes=None):

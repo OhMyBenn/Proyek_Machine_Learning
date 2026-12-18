@@ -55,12 +55,12 @@ def denoise(img_bgr, method="nlm"):
 
 
 # ------------------------------------------------------------ segmentasi
-def segment(img_bgr, min_area_ratio=0.03):
+def segment(img_bgr):
     """Segmentasi tomat dari latar dengan threshold Otsu pada kanal Saturation
     (+ Value), operasi morfologi, lalu ambil komponen terhubung terbesar.
 
     Return: (mask uint8 0/255, citra ter-masking dengan latar hitam)
-    Jika segmentasi gagal (objek terlalu kecil/besar), dipakai mask penuh.
+    Mask asli dipertahankan untuk pemeriksaan kualitas.
     """
     hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
     s = cv2.GaussianBlur(hsv[:, :, 1], (5, 5), 0)
@@ -83,10 +83,6 @@ def segment(img_bgr, min_area_ratio=0.03):
         filled = np.zeros_like(mask)
         cv2.drawContours(filled, cnts, -1, 255, thickness=cv2.FILLED)
         mask = filled
-
-    ratio = float((mask > 0).mean())
-    if ratio < min_area_ratio or ratio > 0.97:  # fallback
-        mask = np.full(mask.shape, 255, np.uint8)
 
     masked = cv2.bitwise_and(img_bgr, img_bgr, mask=mask)
     return mask, masked

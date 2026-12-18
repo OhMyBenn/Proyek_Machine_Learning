@@ -1,71 +1,356 @@
 <!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Identifikasi Kematangan Tomat</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-<main class="wrap">
-  <header class="head">
-    <h1>Identifikasi Kematangan Tomat</h1>
-    <p>Unggah foto tomat untuk mengetahui tingkat kematangannya. Metode: SVM kernel RBF dengan fitur HSV dan GLCM.</p>
-  </header>
-
-  {% if not model_ready %}
-  <div class="alert" role="alert">
-    Model belum ditemukan. Jalankan <code>python train.py</code> terlebih dahulu, lalu muat ulang halaman ini.
-  </div>
-  {% endif %}
-
-  <section class="card">
-    <form id="form" novalidate>
-      <label id="drop" class="drop" for="file" tabindex="0">
-        <input id="file" name="image" type="file" accept="image/jpeg,image/png,image/bmp,image/webp" hidden>
-        <img id="preview" class="preview" alt="Pratinjau gambar" hidden>
-        <div id="hint" class="hint">
-          <strong>Pilih gambar</strong> atau tarik dan lepas ke sini
-          <span>JPG, PNG, BMP, WEBP &middot; maks. {{ max_mb }} MB</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="{{ url_for('static', filename='tomat.svg') }}" />
+    <title>Tomat · Analisis kematangan</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  </head>
+  <body data-limit="{{max_mb}}" data-ready="{{1 if ready else 0}}">
+    <header>
+      <div class="shell top">
+        <strong class="brand"
+          ><svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+            <path fill="#e34c31" d="M20 11C-2 3-4 37 20 37S42 3 20 11Z" />
+            <path
+              fill="#215641"
+              d="M18 9Q14 5 7 7L15 12 10 17 20 14 28 18 25 12 34 8Q28 6 22 9L24 2H19Z"
+            /></svg>Tomat</strong
+        >
+        <nav aria-label="Menu">
+          <button data-page="scan" aria-pressed="true">Identifikasi</button
+          ><button data-page="model">Evaluasi</button
+          ><button data-page="history">Riwayat</button>
+        </nav>
+        <small class="state"
+          >{{'Model siap' if ready else 'Model belum ada'}}</small
+        >
+      </div>
+    </header>
+    <main class="shell">
+      <section id="scan">
+        <div class="eyebrow">Klasifikasi citra &nbsp; / &nbsp; SVM RBF</div>
+        <h1>Seberapa matang tomatmu?</h1>
+        <p>
+          Foto satu tomat dari dekat. Gunakan cahaya merata dan sisakan sedikit
+          latar polos.
+        </p>
+        {% if not ready %}
+        <p class="warn">
+          Jalankan <code>python train.py --probability</code> lalu mulai ulang
+          server.
+        </p>
+        {% endif %}
+        <div class="layout">
+          <div class="panel">
+            <div class="row">
+              <h2>Foto tomat</h2>
+              <small id="count">Maks. 20 foto</small>
+            </div>
+            <input
+              id="files"
+              hidden
+              type="file"
+              accept=".jpg,.jpeg,.jfif,.png,.bmp,.webp"
+              multiple
+            />
+            <button class="drop" id="drop">
+              <img id="preview" alt="Foto pilihan" hidden />
+              <span id="prompt"
+                ><svg
+                  width="105"
+                  height="91"
+                  viewBox="0 0 105 91"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 28V12Q5 7 10 7H26M79 7H95Q100 7 100 12V28M5 63V79Q5 84 10 84H26M79 84H95Q100 84 100 79V63"
+                    stroke="#64957b"
+                    fill="none"
+                    stroke-width="2"
+                  />
+                  <ellipse cx="52" cy="74" rx="27" ry="4" fill="#dce5d5" />
+                  <path
+                    fill="#e95736"
+                    d="M52 26C23 14 11 51 33 67Q53 82 73 66C94 47 79 15 52 26Z"
+                  />
+                  <path
+                    fill="#265c44"
+                    d="M51 26Q44 18 32 20L44 28 36 36 52 31 65 37 61 29 75 23Q66 19 55 25L59 13 52 12Z"
+                  />
+                  <path
+                    d="M31 41Q28 48 32 53"
+                    stroke="#ffb096"
+                    stroke-linecap="round"
+                    fill="none"
+                    stroke-width="4"
+                  /></svg><b>Pilih atau tarik foto ke sini</b
+                ><small
+                  >JPG, JFIF, PNG, BMP, WebP · {{max_mb}} MB per foto</small
+                ></span
+              >
+            </button>
+            <div id="camera" hidden>
+              <video autoplay muted playsinline></video>
+              <div class="row">
+                <button id="capture">Ambil foto</button
+                ><button id="stop">Batal</button>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="choose">Pilih foto</button
+              ><button id="open">Buka kamera</button>
+            </div>
+            <button id="start" class="primary" disabled>
+              Identifikasi foto
+            </button>
+            <p role="alert" id="error" hidden></p>
+            <small
+              >Foto diproses di server lokal. Riwayat hanya menyimpan hasil di
+              browser ini.</small
+            >
+          </div>
+          <div class="panel" aria-live="polite">
+            <div class="row">
+              <h2>Hasil identifikasi</h2>
+              <small id="progress"></small>
+            </div>
+            <div id="empty">
+              <i></i>
+              <h3>Menunggu foto</h3>
+              <p>Hasil dan skor tiap kelas akan muncul di sini.</p>
+            </div>
+            <div id="queue"></div>
+            <div id="result"></div>
+          </div>
         </div>
-      </label>
-      <div class="actions">
-        <button id="go" class="btn" type="submit" disabled>Identifikasi</button>
-        <button id="reset" class="btn ghost" type="button" hidden>Ganti gambar</button>
-      </div>
-      <p id="error" class="error" role="alert" hidden></p>
-    </form>
-  </section>
+        <div id="details" hidden class="panel"></div>
+      </section>
+      <section id="model" hidden>
+        <div class="eyebrow">Evaluasi model</div>
+        <h1>Kinerja klasifikasi</h1>
+        {% if metrics.get('kernels') %} {% set k = metrics.kernels %} {% macro
+        pct(v) %}{{ ('%.2f'|format(v*100))|replace('.', ',') }}%{% endmacro %}
+        <article class="panel benchmark">
+          <h2>Sebelum dan sesudah menggunakan RBF</h2>
+          <p>
+            SVM linear menjadi acuan. Kedua model memakai {{k.n_images}} foto
+            latih asli, 59 fitur HSV dan GLCM, C = 1 serta lima fold yang sama.
+            Hanya kernel yang berubah.
+          </p>
+          <table aria-label="Perbandingan kernel">
+            <thead>
+              <tr>
+                <th>Rerata 5 fold</th>
+                <th>Sebelum · Linear</th>
+                <th>Sesudah · RBF</th>
+                <th>Selisih (poin %)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for key,title in [('accuracy','Akurasi'),('precision','Presisi
+              makro'),('recall','Recall makro'),('f1_macro','F1-macro')] %} {%
+              set a = k.linear.mean[key] %}{% set b = k.rbf.mean[key] %}
+              <tr>
+                <th>{{title}}</th>
+                <td>
+                  {{ pct(a) }}
+                  <svg
+                    class="gauge"
+                    width="100%"
+                    height="6"
+                    display="block"
+                    aria-hidden="true"
+                  >
+                    <rect width="{{ a * 100 }}%" height="6" fill="#738c81" />
+                  </svg>
+                </td>
 
-  <section id="result" class="card result" hidden aria-live="polite">
-    <h2>Hasil identifikasi</h2>
-
-    <div class="summary">
-      <div class="tile">
-        <span class="k">Hasil identifikasi</span>
-        <span id="label" class="v big"></span>
-        <span id="info" class="sub"></span>
-      </div>
-      <div class="tile">
-        <span class="k">Akurasi identifikasi</span>
-        <span id="acc" class="v big"></span>
-        <span id="acc-note" class="sub"></span>
-      </div>
-    </div>
-
-    <h3>Skor tiap kelas</h3>
-    <ul id="bars" class="bars"></ul>
-
-    <h3>Proses yang dijalankan</h3>
-    <ol id="stages" class="stages"></ol>
-
-    <dl class="meta">
-      <div><dt>Akurasi model (data validasi)</dt><dd id="model-acc"></dd></div>
-      <div><dt>Area tomat terdeteksi</dt><dd id="area"></dd></div>
-      <div><dt>Waktu proses</dt><dd id="secs"></dd></div>
-    </dl>
-  </section>
-</main>
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-</body>
+                <td>
+                  {{ pct(b) }}
+                  <svg
+                    class="gauge after"
+                    width="100%"
+                    height="6"
+                    display="block"
+                    aria-hidden="true"
+                  >
+                    <rect width="{{ b * 100 }}%" height="6" fill="#19704e" />
+                  </svg>
+                </td>
+                <td>
+                  <strong
+                    >{{ ('%+.2f'|format((b-a)*100))|replace('.', ',') }}</strong
+                  >
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <small
+            >Selisih dihitung dari skor sebelum pembulatan. Presisi, recall dan
+            F1 memberi bobot yang sama pada tiap kelas.</small
+          >
+          <details>
+            <summary>Matriks kebingungan dan F1-macro per fold</summary>
+            <div class="layout">
+              {% for name,run in [('Linear', k.linear), ('RBF', k.rbf)] %}
+              <div>
+                <h3>{{name}}</h3>
+                <table>
+                  <tr>
+                    <th>Aktual ↓</th>
+                    {% for c in k.classes %}
+                    <th>{{c}}</th>
+                    {% endfor %}
+                  </tr>
+                  {% for row in run.confusion %}{% set i=loop.index0 %}
+                  <tr>
+                    <th>{{k.classes[i]}}</th>
+                    {% for value in row %}
+                    <td class="{{'hit' if loop.index0==i else ''}}">
+                      {{value}}
+                    </td>
+                    {% endfor %}
+                  </tr>
+                  {% endfor %}
+                </table>
+              </div>
+              {% endfor %}
+            </div>
+            <p>
+              Baris menunjukkan kelas asli, kolom menunjukkan prediksi. Setiap
+              foto dinilai satu kali pada fold yang tidak digunakan untuk
+              melatih model tersebut.
+            </p>
+            <table>
+              <tr>
+                <th>Fold</th>
+                <th>Linear</th>
+                <th>RBF</th>
+              </tr>
+              {% for fold in k.linear.folds %}
+              <tr>
+                <th>{{loop.index}}</th>
+                <td>{{pct(fold.f1_macro)}}</td>
+                <td>{{pct(k.rbf.folds[loop.index0].f1_macro)}}</td>
+              </tr>
+              {% endfor %}
+            </table>
+          </details>
+        </article>
+        <h2>Model utama aplikasi</h2>
+        <p>
+          Hasil berikut memakai model RBF setelah pemilihan parameter pada data
+          terpisah dari evaluasi di bawah. Angkanya tidak dapat dibandingkan
+          langsung dengan rerata lima fold di atas.
+        </p>
+        {% endif %} {% if metrics.get('evaluations') %} {% for split,m in
+        metrics.evaluations.items() %}
+        <p>
+          Data {{'validasi' if split == 'val' else 'uji'}} · {{m.accepted}} dari
+          {{m.n_test_images}} foto diterima. {{m.rejected}} ditolak.
+        </p>
+        <div class="stats">
+          {% for key, label in [('accuracy','Akurasi foto diterima'),
+          ('f1_macro','F1-macro'),('coverage','Cakupan'),('correct_over_total','Benar
+          dari semua foto')] %}
+          <div class="panel">
+            <small>{{label}}</small>
+            <h2>{{'%.2f'|format(m[key]*100)|replace('.', ',')}}%</h2>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="layout">
+          <article class="panel">
+            <h2>Matriks kebingungan</h2>
+            <p>Baris kelas asli, kolom prediksi.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Aktual</th>
+                  {% for c in metrics.classes %}
+                  <th>{{c}}</th>
+                  {% endfor %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in m.confusion %}
+                <tr>
+                  <th>{{metrics.classes[loop.index0]}}</th>
+                  {% set i=loop.index0 %}{% for value in row %}
+                  <td class="{{'hit' if loop.index0==i else ''}}">{{value}}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </article>
+          <article class="panel">
+            <h2>Per kelas</h2>
+            <p>Skala 0 sampai 1 pada foto diterima.</p>
+            <table>
+              <tr>
+                <th>Kelas</th>
+                <th>Presisi</th>
+                <th>Recall</th>
+                <th>F1</th>
+              </tr>
+              {% for c in metrics.classes %}
+              <tr>
+                <th>{{c}}</th>
+                {% for key in ['precision','recall','f1-score'] %}
+                <td>{{'%.3f'|format(m.report[c][key])|replace('.', ',')}}</td>
+                {% endfor %}
+              </tr>
+              {% endfor %}
+            </table>
+          </article>
+        </div>
+        {% endfor %}
+        <p>
+          {{metrics.n_train_images}} foto latih asli ·
+          {{metrics.n_train_samples_after_aug}} sampel setelah augmentasi · 59
+          fitur HSV dan GLCM.
+        </p>
+        {% else %}
+        <p>Latih model versi baru untuk melihat hasil evaluasi.</p>
+        {% endif %}
+      </section>
+      <section id="history" hidden>
+        <div class="eyebrow">Tersimpan di browser</div>
+        <h1>Riwayat identifikasi</h1>
+        <p>Hingga 100 hasil terbaru. File foto tidak disimpan di riwayat.</p>
+        <div class="actions">
+          <button id="csv">Unduh CSV</button
+          ><button id="pdf">Cetak / PDF</button
+          ><button id="clear">Hapus riwayat</button>
+        </div>
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Nama berkas</th>
+                <th>Hasil</th>
+                <th>Jenis skor</th>
+                <th>Skor</th>
+              </tr>
+            </thead>
+            <tbody id="log"></tbody>
+          </table>
+          <p id="none">Belum ada hasil.</p>
+        </div>
+      </section>
+      <footer>
+        Model membedakan tomat belum matang, matang, dan terlalu matang. Objek
+        lain yang mirip tomat dapat lolos pemeriksaan.
+      </footer>
+    </main>
+  </body>
 </html>

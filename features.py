@@ -90,3 +90,16 @@ def feature_names():
     for p in GLCM_PROPS:
         names += [f"glcm_{p}_d{d}" for d in GLCM_DISTANCES]
     return names
+
+def surface_features(img, mask):
+    """Proporsi merah/hijau, tepi halus dan tekstur lokal untuk eksperimen."""
+    core = cv2.erode(mask, np.ones((5, 5), np.uint8)) > 0
+    if not core.any():
+        core = mask > 0
+    h = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 0][core]
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lap = np.abs(cv2.Laplacian(gray, cv2.CV_32F))[core]
+    local = cv2.blur(gray**2, (5, 5)) - cv2.blur(gray, (5, 5))**2
+    return np.array([((h < 10) | (h >= 165)).mean(), ((h >= 35) & (h < 86)).mean(),
+                     lap.mean(), np.percentile(lap, 90), (lap > 15).mean(),
+                     np.sqrt(np.maximum(local[core], 0)).mean()])

@@ -1,0 +1,1 @@
+"""Tes mandiri tanpa unduhan."""
