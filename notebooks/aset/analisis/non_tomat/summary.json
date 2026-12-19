@@ -1,0 +1,14 @@
+{
+  "n_test_images": 0,
+  "accepted": 0,
+  "rejected": 0,
+  "rejected_by_class": {
+    "NonTomat": 23
+  },
+  "non_tomato": 23,
+  "non_tomato_rejected": 23,
+  "accuracy": null,
+  "f1_macro": null,
+  "coverage": null,
+  "correct_over_total": null
+}

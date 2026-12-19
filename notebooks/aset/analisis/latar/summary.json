@@ -1,0 +1,66 @@
+{
+  "n_test_images": 619,
+  "accepted": 584,
+  "rejected": 35,
+  "rejected_by_class": {
+    "Ripe": 8,
+    "Unripe": 25,
+    "Old": 2
+  },
+  "non_tomato": 0,
+  "non_tomato_rejected": 0,
+  "accuracy": 0.9383561643835616,
+  "f1_macro": 0.9433624770747566,
+  "coverage": 0.9434571890145396,
+  "correct_over_total": 0.8852988691437803,
+  "confusion": [
+    [
+      203,
+      17,
+      0
+    ],
+    [
+      16,
+      194,
+      2
+    ],
+    [
+      0,
+      1,
+      151
+    ]
+  ],
+  "report": {
+    "Old": {
+      "precision": 0.9269406392694064,
+      "recall": 0.9227272727272727,
+      "f1-score": 0.9248291571753986,
+      "support": 220.0
+    },
+    "Ripe": {
+      "precision": 0.9150943396226415,
+      "recall": 0.9150943396226415,
+      "f1-score": 0.9150943396226415,
+      "support": 212.0
+    },
+    "Unripe": {
+      "precision": 0.9869281045751634,
+      "recall": 0.993421052631579,
+      "f1-score": 0.9901639344262295,
+      "support": 152.0
+    },
+    "accuracy": 0.9383561643835616,
+    "macro avg": {
+      "precision": 0.9429876944890704,
+      "recall": 0.9437475549938311,
+      "f1-score": 0.9433624770747566,
+      "support": 584.0
+    },
+    "weighted avg": {
+      "precision": 0.9382534461210518,
+      "recall": 0.9383561643835616,
+      "f1-score": 0.9383002270742715,
+      "support": 584.0
+    }
+  }
+}
