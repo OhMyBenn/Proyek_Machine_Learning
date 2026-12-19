@@ -20,10 +20,40 @@ python -m venv .venv
 
 Buka [aplikasi lokal](http://127.0.0.1:5000). Pada komputer dengan dependensi yang sudah terpasang, cukup jalankan `python app.py`. Perintah selanjutnya mengasumsikan Python yang digunakan sudah memiliki dependensi. Untuk Linux atau macOS gunakan `.venv/bin/python`.
 
-- **Identifikasi** menerima 1–20 foto per pilihan, masing-masing maksimal 8 MB dan 25 megapiksel. Pilih JPEG, JFIF, PNG, BMP atau WebP. Pengiriman berlangsung satu per satu. Foto satu buah dari dekat dengan cahaya merata, latar polos dan sedikit ruang di tepi. Tombol kamera memerlukan izin browser dan localhost atau HTTPS.
+- **Identifikasi** menerima 1–20 foto per pilihan, masing-masing maksimal 8 MB dan 25 megapiksel. Pilih JPEG, JFIF, PNG, BMP atau WebP. Pengiriman berlangsung satu per satu. Foto satu buah dari dekat dengan cahaya merata, latar polos dan sedikit ruang di tepi. Klik **Pilih foto** atau seret berkas dari komputer ke area unggah.
 - Pilih nama foto untuk melihat prediksi, skor kelas, mask, histogram HSV dan GLCM. Grafik menyorot label hasil keputusan model. Skor relatif tanpa kalibrasi hanya membantu membandingkan kelas. Estimasi probabilitas satu foto berbeda dari akurasi pada sekumpulan foto berlabel.
 - **Evaluasi** menunjukkan data dari model yang aktif, termasuk cakupan, matriks kebingungan, presisi, recall dan F1. Gunakan variabel lingkungan `MODEL_PATH` untuk memilih model lain. Mulai ulang server setelah mengganti model.
 - **Riwayat** menyimpan maksimal 100 catatan berupa nama file, waktu, hasil dan skor di penyimpanan lokal browser. Aplikasi tidak mengarsipkan foto unggahan. Unduh CSV atau pilih **Cetak / PDF** dan pilih simpan sebagai PDF di dialog cetak. Hapus riwayat bila memakai komputer bersama.
+
+## Perbandingan foto tanpa kernel dan dengan kernel RBF
+
+Setelah `train.py` selesai, buka `outputs/perbandingan_foto.png` atau menu **Evaluasi**. Setiap baris menunjukkan foto, mask, area fitur dan prediksi dua model. Foto berlabel berasal dari data uji bila tersedia atau dari validasi. Untuk tiap kelas yang lolos, program meninjau hingga 12 foto dengan luas mask paling dekat 42%, mengutamakan objek utuh dan berusaha menyertakan satu perbedaan prediksi. Contoh terpilih ini tidak digunakan untuk menghitung akurasi. Di menu **Identifikasi**, tiap foto yang diterima memiliki gambar perbandingan sendiri yang bisa diunduh. Label benar atau salah hanya muncul untuk data berlabel.
+
+Regresi logistik dan SVM RBF pembanding dilatih pada seluruh foto latih asli tanpa augmentasi dengan 59 fitur yang sama. Parameter dan standardisasinya mengikuti perbandingan akurasi. Kedua algoritma berbeda. Untuk memeriksa perubahan kernel saja, gunakan perbandingan SVM linear dengan SVM RBF. Model utama aplikasi tetap memakai parameter hasil pencarian.
+
+Kernel bekerja pada vektor fitur. Dua gambar terakhir adalah peta sensitivitas. Program membagi foto menjadi 7 × 7 blok, mengeluarkan satu blok dari mask setiap kali, lalu menghitung ulang HSV dan GLCM. Intensitas kuning menunjukkan perubahan absolut skor keputusan untuk kelas prediksi awal, dibagi perubahan terbesar pada panel itu. Warna tidak mengukur probabilitas, arah perubahan atau tingkat kematangan. Bandingkan letak blok yang menonjol, karena skala skor kedua model berbeda.
+
+Untuk membuat ulang galeri dan model regresi logistik dari hasil pelatihan yang sudah ada, gunakan folder dataset yang sama dengan pelatihan.
+
+```powershell
+python photo_comparison.py --data_dir "$HOME\.cache\kagglehub\datasets\enalis\tomatoes-dataset\versions\4" --out_dir outputs
+```
+
+Perintah membutuhkan `train.npz`, `svm_tomato.joblib` serta `val/predictions.csv` atau `test/predictions.csv` dari proses yang sama. Simpan `pembanding_foto.joblib` dan `perbandingan_foto.png` di samping model utama lalu mulai ulang server. Foto unggahan diproses di memori.
+
+## Akurasi regresi logistik tanpa kernel dan SVM RBF
+
+Setiap pelatihan melalui `train.py` menghasilkan `outputs/perbandingan_akurasi.png` dan `outputs/perbandingan_akurasi.json`, termasuk saat dijalankan tanpa `--experiments`. Jika memakai `--out_dir`, kedua berkas mengikuti direktori tersebut. Buka **Evaluasi** atau bagian **Akurasi 5 fold** di hasil identifikasi untuk mengunduh grafik. Angkanya mengukur kinerja pada kumpulan foto berlabel dan tetap sama untuk setiap unggahan.
+
+Regresi logistik menggunakan 59 fitur HSV dan GLCM secara langsung setelah standardisasi. SVM pembanding memakai kernel RBF dengan `gamma='scale'`. Kedua metode menggunakan `C=1`, `class_weight='balanced'`, foto asli tanpa augmentasi dan lima pembagian StratifiedGroupKFold yang sama. StandardScaler dipelajari dari data latih tiap fold. Grafik memakai kembali akurasi RBF dari `kernel_comparison()` dan menampilkan rerata lima fold dengan bobot sama. Selisih dihitung sebelum pembulatan dalam poin persentase. Algoritma klasifikasi ikut berubah. Untuk mengukur perubahan kernel pada algoritma SVM yang sama, lihat perbandingan SVM linear dan RBF.
+
+Jika sudah memiliki `train.npz` dan `svm_tomato.joblib` dari pelatihan yang sama dengan laporan `kernels`, buat grafik tanpa melatih ulang SVM utama.
+
+```powershell
+python accuracy_comparison.py --out_dir outputs
+```
+
+Mulai ulang server setelah membuat grafik. Simpan JSON dan PNG di samping model. Aplikasi memeriksa kecocokan berkas dan menyembunyikan grafik jika model atau gambar diganti.
 
 ## Membandingkan SVM linear dan RBF
 

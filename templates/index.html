@@ -95,16 +95,8 @@
                 ></span
               >
             </button>
-            <div id="camera" hidden>
-              <video autoplay muted playsinline></video>
-              <div class="row">
-                <button id="capture">Ambil foto</button
-                ><button id="stop">Batal</button>
-              </div>
-            </div>
             <div class="actions">
-              <button id="choose">Pilih foto</button
-              ><button id="open">Buka kamera</button>
+              <button id="choose">Pilih foto</button>
             </div>
             <button id="start" class="primary" disabled>
               Identifikasi foto
@@ -134,10 +126,44 @@
       <section id="model" hidden>
         <div class="eyebrow">Evaluasi model</div>
         <h1>Kinerja klasifikasi</h1>
+        {% if gallery %}
+        <article class="panel benchmark">
+          <h2>Prediksi pada foto yang sama</h2>
+          <p>
+            Kedua model menerima 59 fitur HSV dan GLCM yang sama.
+            Warna kuning menunjukkan seberapa besar skor berubah saat satu blok
+            dikeluarkan dari perhitungan fitur. Setiap panel memiliki skala sendiri.
+          </p>
+          <figure id="photo-gallery">
+            <img src="{{ url_for('photo_gallery') }}"
+                 alt="{% for r in gallery.examples %}Label asli {{r.actual}}, regresi logistik {{r.logistic}}, SVM RBF {{r.rbf}}. {% endfor %}" />
+            <figcaption>
+              Contoh dari data {{ 'uji' if gallery.split == 'test' else 'validasi' }}.
+              Pemilihan contoh mengutamakan objek utuh dan menyertakan perbedaan prediksi bila tersedia.
+              <a href="{{ url_for('photo_gallery') }}" download="perbandingan_foto.png">Unduh perbandingan foto</a>
+            </figcaption>
+          </figure>
+        </article>
+        {% endif %}
+        {% if comparison %}
+        <article class="panel benchmark">
+          <h2>Regresi logistik tanpa kernel dan SVM RBF</h2>
+          <figure id="accuracy-chart">
+            <img src="{{ url_for('accuracy_chart') }}"
+                 alt="Akurasi rata-rata 5 fold. Regresi logistik {{ ('%.2f'|format(comparison.logistic.mean * 100))|replace('.', ',') }}%, SVM RBF {{ ('%.2f'|format(comparison.rbf.mean * 100))|replace('.', ',') }}%." />
+            <figcaption>
+              Selisih rata-rata <strong>{{ ('%+.2f'|format(comparison.delta_pp))|replace('.', ',') }} poin persentase</strong>.
+              Kedua metode memakai foto dan fitur yang sama. Algoritma klasifikasinya juga berbeda,
+              sehingga selisih ini mencakup pengaruh pemilihan model.
+              <a href="{{ url_for('accuracy_chart') }}" download="perbandingan_akurasi.png">Unduh grafik PNG</a>
+            </figcaption>
+          </figure>
+        </article>
+        {% endif %}
         {% if metrics.get('kernels') %} {% set k = metrics.kernels %} {% macro
         pct(v) %}{{ ('%.2f'|format(v*100))|replace('.', ',') }}%{% endmacro %}
         <article class="panel benchmark">
-          <h2>Sebelum dan sesudah menggunakan RBF</h2>
+          <h2>Perbandingan kernel SVM linear dan RBF</h2>
           <p>
             SVM linear menjadi acuan. Kedua model memakai {{k.n_images}} foto
             latih asli, 59 fitur HSV dan GLCM, C = 1 serta lima fold yang sama.

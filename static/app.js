@@ -2,9 +2,8 @@
   const $ = id => document.getElementById(id);
   const ready = document.body.dataset.ready === "1";
   const max = Number(document.body.dataset.limit) * 1024 ** 2;
-  const video = document.querySelector("video");
   const storageKey = "tomat.riwayat.v1";
-  let files = [], results = [], log = [], busy = false, stream, preview, cameraRequest = 0;
+  let files = [], results = [], log = [], busy = false, preview;
   const pct = n => n.toFixed(2).replace(".", ",") + "%";
   const kind = r => r.score_kind === "probabilitas" ? "Estimasi probabilitas" : "Skor relatif";
   const add = (parent, tag, text, cls) => {
@@ -18,16 +17,8 @@
     $("error").textContent = message;
     $("error").hidden = !message;
   }
-  function stopCamera() {
-    cameraRequest++;
-    stream?.getTracks().forEach(track => track.stop());
-    stream = video.srcObject = null;
-    $("camera").hidden = true;
-    $("drop").hidden = false;
-  }
   document.querySelectorAll("nav button").forEach(btn => {
     btn.onclick = () => {
-      stopCamera();
       document.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== btn.dataset.page);
       document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-pressed", b === btn));
     };
@@ -42,7 +33,6 @@
   }
   function select(list) {
     if (busy) return;
-    stopCamera();
     files = Array.from(list);
     results = [];
     error();
@@ -68,33 +58,6 @@
     $("drop").ondragleave();
     select(e.dataTransfer.files);
   };
-  $("open").onclick = async () => {
-    error();
-    stopCamera();
-    const token = cameraRequest;
-    try {
-      const incoming = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-      if (token !== cameraRequest) return incoming.getTracks().forEach(t => t.stop());
-      stream = video.srcObject = incoming;
-      $("drop").hidden = true;
-      $("camera").hidden = false;
-    } catch {
-      error("Kamera tidak tersedia. Izinkan kamera di localhost atau HTTPS, atau pilih berkas foto.");
-    }
-  };
-  $("capture").onclick = () => {
-    if (!video.videoWidth) return error("Tunggu sampai kamera siap.");
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video, 0, 0);
-    canvas.toBlob(blob => {
-      if (blob) select([new File([blob], "kamera-" + Date.now() + ".jpg", {type:"image/jpeg"})]);
-      else error("Gagal mengambil foto.");
-    }, "image/jpeg", 0.92);
-  };
-  $("stop").onclick = stopCamera;
-  window.addEventListener("pagehide", stopCamera);
 
   function inspect(i) {
     const r = results[i];
@@ -122,6 +85,21 @@
     });
     add(panel, "small", "Area mask " + pct(r.mask_area) + " · " + r.seconds + " detik");
     detail.hidden = false;
+    if (r.photo_comparison) {
+      const comparison = r.photo_comparison;
+      const section = add(detail, "div", undefined, "pair");
+      add(section, "h2", "Tanpa kernel dan dengan kernel RBF");
+      const figure = add(section, "figure");
+      const image = add(figure, "img");
+      image.src = comparison.src;
+      image.alt = "Regresi logistik memprediksi " + comparison.logistic +
+                  " dan SVM RBF memprediksi " + comparison.rbf + ".";
+      const caption = add(figure, "figcaption", image.alt + " ");
+      const link = add(caption, "a", "Unduh perbandingan foto");
+      link.href = comparison.src;
+      link.download = "perbandingan-" + files[i].name.replace(/\.[^.]+$/, "") + ".png";
+      add(section, "p", "Kuning menandai perubahan skor saat satu blok dikeluarkan dari ekstraksi fitur. Skala tiap model berbeda. Prediksi utama memakai SVM RBF yang sudah disetel.");
+    }
     if (r.kernel_predictions) {
       const pair = add(detail, "div", undefined, "pair");
       add(pair, "h2", "Perbandingan kernel pada foto ini");
@@ -132,6 +110,15 @@
         add(card, "h3", r.kernel_predictions[key]);
       }
       add(pair, "p", "Dua model pembanding memakai fitur yang sama dan C = 1 tanpa augmentasi. Prediksi utama di atas memakai model yang sudah disetel. Akurasi tiap kernel tersedia di menu Evaluasi.");
+    }
+    const chart = $("accuracy-chart");
+    if (chart) {
+      const comparison = add(detail, "details", undefined, "benchmark");
+      add(comparison, "summary", "Akurasi 5 fold · Regresi logistik tanpa kernel dan SVM RBF");
+      add(comparison, "p", "Grafik ini merangkum evaluasi pada data latih. Skor foto yang dipilih ada di panel hasil.");
+      const copy = chart.cloneNode(true);
+      copy.removeAttribute("id");
+      comparison.append(copy);
     }
     add(detail, "h2", "Tahapan pengolahan");
     const stages = add(detail,"div",undefined,"stages");
@@ -206,8 +193,7 @@
   };
   $("start").onclick = async () => {
     if (busy || !ready || !files.length) return;
-    stopCamera();
-    const buttons = ["choose","start","drop","open"];
+    const buttons = ["choose","start","drop"];
     busy = true;
     buttons.forEach(id => $(id).disabled = true);
     $("queue").replaceChildren();

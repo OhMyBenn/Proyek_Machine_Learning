@@ -10,6 +10,8 @@ from experiments import compare, estimator, folds, kernel_comparison
 from prepare import arguments, prepare
 from features import feature_names
 from audit import write_csv
+from accuracy_comparison import save_comparison
+from photo_comparison import save_gallery
 
 
 def fit_reference(x):
@@ -70,6 +72,8 @@ def finish(args, rows, data):
     (args.out_dir/'metrics.json').write_text(json.dumps(metrics, indent=2), encoding='utf8')
     for name in ['confusion_matrix.png','classification_report.txt']:
         (args.out_dir/name).write_bytes((args.out_dir/primary/name).read_bytes())
+    save_comparison(data, bundle, args.out_dir/'svm_tomato.joblib')
+    save_gallery(data, bundle, args.data_dir, args.out_dir)
 
 
 if __name__ == '__main__':

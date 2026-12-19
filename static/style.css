@@ -152,8 +152,7 @@ footer {
 .panel > p {
   margin: 8px 0 18px;
 }
-.drop,
-#camera {
+.drop {
   margin-top: 20px;
   width: 100%;
   background: #f7faf5;
@@ -164,8 +163,7 @@ footer {
 .drop.over {
   border-color: var(--green);
 }
-#preview,
-video {
+#preview {
   max-width: 100%;
   max-height: 240px;
   object-fit: contain;

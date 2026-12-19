@@ -21,7 +21,8 @@ class ApiTests(unittest.TestCase):
     def setUp(self):
         self.client = app.app.test_client()
         bundle = dict(model=Stub(), img_size=128, denoise='gaussian')
-        replace = patch.object(app, 'BUNDLE', bundle)
+        replace = patch.multiple(app, BUNDLE=bundle, PHOTO_MODELS=None, GALLERY=None,
+                                 COMPARISON=None, CHART=None)
         replace.start()
         self.addCleanup(replace.stop)
 

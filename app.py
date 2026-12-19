@@ -9,11 +9,13 @@ from pathlib import Path
 import cv2
 import joblib
 import numpy as np
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, abort, jsonify, render_template, request
 from PIL import Image, UnidentifiedImageError
 
 from dataset import IMG_EXT
 from inference import identify, Rejected
+from accuracy_comparison import load_comparison
+from photo_comparison import load_gallery, compare_photo, render_gallery
 
 BASE = Path(__file__).resolve().parent
 MODEL_PATH = Path(os.environ.get('MODEL_PATH', BASE/'outputs'/'svm_tomato.joblib'))
@@ -23,6 +25,8 @@ CLASS_INFO = {'Unripe':'Belum matang', 'Ripe':'Matang', 'Old':'Terlalu matang'}
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = MAX_BYTES + 65536
 BUNDLE = joblib.load(MODEL_PATH) if MODEL_PATH.is_file() else None
+COMPARISON, CHART = load_comparison(MODEL_PATH) if BUNDLE else (None, None)
+PHOTO_MODELS, GALLERY = load_gallery(MODEL_PATH) if BUNDLE else (None, None)
 
 
 def data_uri(img):
@@ -35,7 +39,23 @@ def data_uri(img):
 @app.get('/')
 def index():
     return render_template('index.html', ready=BUNDLE is not None, max_mb=MAX_MB,
+                           comparison=COMPARISON if BUNDLE else None,
+                           gallery=PHOTO_MODELS if BUNDLE and GALLERY else None,
                            metrics=BUNDLE.get('metrics', {}) if BUNDLE else {})
+
+
+@app.get('/perbandingan_akurasi.png')
+def accuracy_chart():
+    if not BUNDLE or not CHART:
+        abort(404)
+    return Response(CHART, mimetype='image/png', headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/perbandingan_foto.png')
+def photo_gallery():
+    if not BUNDLE or not GALLERY:
+        abort(404)
+    return Response(GALLERY, mimetype='image/png', headers={'Cache-Control': 'no-cache'})
 
 
 def decode(raw):
@@ -76,6 +96,10 @@ def predict():
             key: str(model.predict(x.reshape(1, -1))[0])
             for key, model in BUNDLE['comparators'].items()
         }
+        if PHOTO_MODELS and 'rbf' in BUNDLE['comparators']:
+            row = compare_photo(x, stages, PHOTO_MODELS['logistic'], BUNDLE['comparators']['rbf'])
+            result['photo_comparison'] = dict(logistic=row['logistic'], rbf=row['rbf'],
+                src='data:image/png;base64,' + base64.b64encode(render_gallery([row])).decode())
     result.update(label_info=CLASS_INFO.get(result['label'], ''),
                   stages=[dict(title=t, src=data_uri(im)) for t, im in zip(
                       ['Ukuran baku', 'Denoising', 'Mask', 'Segmentasi'], stages)],
